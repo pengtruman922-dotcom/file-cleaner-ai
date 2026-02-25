@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件清理助手</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            height: 100vh;
+            background: white;
+            border-radius: 0;
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .header {
+            padding: 16px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header-left h1 { font-size: 24px; margin-bottom: 5px; }
+        .header-left p { font-size: 14px; opacity: 0.9; }
+        
+        .config-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .config-btn:hover { background: rgba(255,255,255,0.3); }
+        
+        .scenarios {
+            padding: 12px 24px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            background: #f8f9fa;
+        }
+
+        .scenario-btn {
+            padding: 12px 8px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .scenario-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        
+        .scenario-btn .icon { font-size: 24px; margin-bottom: 4px; }
+        .scenario-btn .label { font-size: 12px; color: #333; }
+        
+        .chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: white;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .message.user { justify-content: flex-end; }
+        
+        .message .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .message.bot .avatar { background: #667eea; color: white; }
+        .message.user .avatar { background: #764ba2; color: white; }
+        
+        .message .content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+        
+        .message.bot .content { background: #f0f0f0; color: #333; }
+        .message.user .content { background: #667eea; color: white; }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        .action-btn.primary { background: #667eea; color: white; }
+        .action-btn.secondary { background: #e0e0e0; color: #333; }
+        .action-btn:hover { opacity: 0.8; }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* 方案面板 */
+        .plan-panel {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+
+        .plan-panel h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .plan-group {
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .plan-group-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .plan-group-header input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .plan-group-header .group-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .plan-group-header .group-count {
+            font-size: 12px;
+            color: #999;
+            margin-left: auto;
+        }
+
+        .plan-target {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .plan-target input {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .plan-target input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .file-list {
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .file-item:last-child { border-bottom: none; }
+
+        .file-item input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            accent-color: #667eea;
+            flex-shrink: 0;
+        }
+
+        .file-item .file-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-item .file-meta {
+            color: #999;
+            white-space: nowrap;
+            font-size: 11px;
+        }
+
+        .file-item .file-path {
+            color: #bbb;
+            font-size: 11px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 200px;
+        }
+
+        .select-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .select-bar a {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .select-bar a:hover { text-decoration: underline; }
+
+        .action-select {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        .plan-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+        }
+        
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-wrapper input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+        }
+        
+        .input-wrapper input:focus { border-color: #667eea; }
+        
+        .input-wrapper button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .input-wrapper button:hover { background: #5568d3; }
+        
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 配置弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.show { display: flex; }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .modal-buttons .save-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .modal-buttons .cancel-btn {
+            background: #e0e0e0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>文件清理助手</h1>
+                <p>💬 你好！我可以帮你整理文件</p>
+            </div>
+            <button class="config-btn" onclick="showConfig()">⚙️ 配置</button>
+        </div>
+        
+        <div class="scenarios">
+            <div class="scenario-btn" onclick="selectScenario('download')">
+                <div class="icon">📥</div>
+                <div class="label">清理下载</div>
+            </div>
+            <div class="scenario-btn" onclick="selectScenario('desktop')">
+                <div class="icon">🖥️</div>
+                <div class="label">整理桌面</div>
+            </div>
+            <div class="scenario-btn" onclick="selectScenario('duplicate')">
+                <div class="icon">🔍</div>
+                <div class="label">找重复</div>
+            </div>
+            <div class="scenario-btn" onclick="selectScenario('large')">
+                <div class="icon">📦</div>
+                <div class="label">大文件</div>
+            </div>
+            <div class="scenario-btn" onclick="selectScenario('project')">
+                <div class="icon">🗂️</div>
+                <div class="label">项目归档</div>
+            </div>
+            <div class="scenario-btn" onclick="selectScenario('temp')">
+                <div class="icon">🗑️</div>
+                <div class="label">临时文件</div>
+            </div>
+        </div>
+        
+        <div class="chat-area" id="chatArea">
+            <div class="message bot">
+                <div class="avatar">🤖</div>
+                <div class="content">
+                    你好！我是文件清理助手。<br>
+                    点击上面的按钮快速开始，或者直接告诉我你想做什么。
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <div class="input-wrapper">
+                <input type="text" id="userInput" placeholder="或者直接告诉我你想做什么..." onkeypress="handleKeyPress(event)">
+                <button onclick="sendMessage()">发送 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 配置弹窗 -->
+    <div class="modal" id="configModal">
+        <div class="modal-content">
+            <h2>⚙️ AI 模型配置</h2>
+            <div class="form-group">
+                <label>提供商</label>
+                <select id="provider">
+                    <option value="openai">OpenAI</option>
+                    <option value="custom">自定义</option>
+                </select>
+            </div>
+            <div class="form-group" id="apiUrlGroup" style="display:none;">
+                <label>API URL</label>
+                <input type="text" id="apiUrl" placeholder="https://api.example.com/v1">
+            </div>
+            <div class="form-group">
+                <label>API Key</label>
+                <input type="password" id="apiKey" placeholder="sk-...">
+            </div>
+            <div class="form-group">
+                <label>模型名称</label>
+                <input type="text" id="modelName" value="gpt-4" placeholder="gpt-4">
+            </div>
+            <div class="modal-buttons">
+                <button class="save-btn" onclick="saveConfig()">保存</button>
+                <button class="cancel-btn" onclick="hideConfig()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let currentTask = null;
+        // 对话历史，用于上下文连续对话
+        let chatHistory = [];
+
+        document.getElementById('provider').addEventListener('change', function() {
+            document.getElementById('apiUrlGroup').style.display = this.value === 'custom' ? 'block' : 'none';
+        });
+
+        function showConfig() { document.getElementById('configModal').classList.add('show'); }
+        function hideConfig() { document.getElementById('configModal').classList.remove('show'); }
+
+        async function saveConfig() {
+            const provider = document.getElementById('provider').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const modelName = document.getElementById('modelName').value;
+            const apiUrl = document.getElementById('apiUrl').value;
+            if (!apiKey) { alert('请输入 API Key'); return; }
+            const config = { provider, api_key: apiKey, model_name: modelName };
+            if (provider === 'custom' && apiUrl) config.api_url = apiUrl;
+            try {
+                const r = await fetch(`${API_BASE}/api/config/model`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(config) });
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                alert('配置保存成功！'); hideConfig();
+            } catch(e) { alert('配置保存失败：' + e.message); }
+        }
+
+        function addMessage(text, isUser = false) {
+            const chatArea = document.getElementById('chatArea');
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : 'bot'}`;
+            div.innerHTML = `<div class="avatar">${isUser ? '👤' : '🤖'}</div><div class="content">${text}</div>`;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+            return div;
+        }
+
+        function removeLastMessage() {
+            const c = document.getElementById('chatArea');
+            if (c.lastElementChild) c.removeChild(c.lastElementChild);
+        }
+
+        function formatSize(b) {
+            if (b < 1024) return b + ' B';
+            if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+            if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+            return (b/1073741824).toFixed(2) + ' GB';
+        }
+
+        function formatDate(s) {
+            if (!s) return '';
+            const d = new Date(s);
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // ========== 方案面板（支持文件级勾选、全选、操作类型切换）==========
+
+        function toggleGroupFiles(groupIdx, checked) {
+            document.querySelectorAll(`.file-cb-${groupIdx}`).forEach(cb => cb.checked = checked);
+            updateGroupCount(groupIdx);
+        }
+
+        function updateGroupCount(groupIdx) {
+            const all = document.querySelectorAll(`.file-cb-${groupIdx}`);
+            const checked = document.querySelectorAll(`.file-cb-${groupIdx}:checked`);
+            const countEl = document.getElementById(`group-selected-${groupIdx}`);
+            if (countEl) countEl.textContent = `${checked.length}/${all.length} 已选`;
+            const groupCb = document.getElementById(`plan-check-${groupIdx}`);
+            if (groupCb) groupCb.checked = checked.length === all.length;
+        }
+
+        function buildPlanPanel(result) {
+            const suggestions = result.suggestions || [];
+            if (suggestions.length === 0) return '';
+
+            let html = '<div class="plan-panel"><h3>整理方案（勾选文件，选择操作，编辑目标路径）</h3>';
+
+            suggestions.forEach((sug, idx) => {
+                const files = sug.files || [];
+                const defaultAction = sug.type || 'move';
+
+                html += `<div class="plan-group">
+                    <div class="plan-group-header">
+                        <input type="checkbox" id="plan-check-${idx}" checked onchange="toggleGroupFiles(${idx}, this.checked)" />
+                        <span class="group-title">${sug.category}</span>
+                        <span class="group-count" id="group-selected-${idx}">${files.length}/${files.length} 已选</span>
+                    </div>
+                    <div class="select-bar">
+                        <a onclick="toggleGroupFiles(${idx}, true)">全选</a>
+                        <a onclick="toggleGroupFiles(${idx}, false)">取消全选</a>
+                        <select class="action-select" id="plan-action-${idx}">
+                            <option value="move" ${defaultAction==='move'?'selected':''}>移动到...</option>
+                            <option value="delete" ${defaultAction==='delete'?'selected':''}>删除</option>
+                            <option value="skip">跳过（不处理）</option>
+                        </select>
+                    </div>`;
+
+                if (sug.target) {
+                    html += `<div class="plan-target">
+                        <span>目标路径：</span>
+                        <input type="text" id="plan-target-${idx}" value="${sug.target}" />
+                    </div>`;
+                }
+
+                html += '<div class="file-list">';
+                files.forEach((f, fi) => {
+                    const name = typeof f === 'string' ? f : (f.name || '');
+                    const path = typeof f === 'string' ? '' : (f.path || '');
+                    const size = f.size ? formatSize(f.size) : '';
+                    const ext = f.ext || '';
+                    const date = f.modified ? formatDate(f.modified) : '';
+                    const meta = [ext, size, date].filter(Boolean).join(' | ');
+                    html += `<div class="file-item">
+                        <input type="checkbox" class="file-cb-${idx}" data-group="${idx}" data-fi="${fi}" checked onchange="updateGroupCount(${idx})" />
+                        <span class="file-name" title="${path}">${name}</span>
+                        <span class="file-path" title="${path}">${path ? path.replace(/\\/g,'/').split('/').slice(-2,-1)[0]+'/' : ''}</span>
+                        <span class="file-meta">${meta}</span>
+                    </div>`;
+                });
+                if (files.length === 0) {
+                    html += '<div class="file-item"><span style="color:#999">无文件</span></div>';
+                }
+                html += '</div></div>';
+            });
+
+            html += `<div class="plan-actions">
+                <button class="action-btn primary" id="executePlanBtn" onclick="executePlan()">确认执行选中项</button>
+                <button class="action-btn secondary" onclick="cancelTask()">取消</button>
+            </div></div>`;
+            return html;
+        }
+
+        // ========== 场景扫描 ==========
+
+        async function selectScenario(scenario) {
+            const names = { download:'清理下载文件夹', desktop:'整理桌面', duplicate:'查找重复文件', large:'查找大文件', project:'项目归档', temp:'清理临时文件' };
+            addMessage(`帮我${names[scenario]}`, true);
+            addMessage('<div class="loading"></div> 正在扫描，请稍候...');
+
+            try {
+                const r = await fetch(`${API_BASE}/api/scan`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({scenario, read_level:1}) });
+                if (!r.ok) throw new Error(`服务器错误 (${r.status})`);
+                const result = await r.json();
+                removeLastMessage();
+
+                if (result.error) { addMessage(`扫描出错：${result.error}`); return; }
+
+                let msg = `扫描完成！${result.message}<br><br>`;
+
+                if (result.stats && result.stats.by_type) {
+                    msg += '文件类型分布：<br>';
+                    Object.entries(result.stats.by_type).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([ext,count]) => {
+                        msg += `&nbsp;&nbsp;${ext||'(无扩展名)'}: ${count} 个<br>`;
+                    });
+                    msg += '<br>';
+                }
+
+                // 重复文件组展示
+                if (result.groups && result.groups.length > 0) {
+                    msg += '重复文件组（每组保留第1个，其余可删除）：<br>';
+                    result.groups.slice(0,15).forEach((g,i) => {
+                        msg += `&nbsp;&nbsp;${i+1}. <b>${g.name}</b> - 保留: <span style="color:#999;font-size:11px">${g.keep}</span>，多余 ${g.duplicates} 份<br>`;
+                    });
+                    if (result.groups.length > 15) msg += `&nbsp;&nbsp;<span style="color:#999">...还有 ${result.groups.length-15} 组</span><br>`;
+                    msg += '<br>';
+                }
+
+                if (result.projects && result.projects.length > 0) {
+                    msg += '发现的项目：<br>';
+                    result.projects.slice(0,20).forEach(p => { msg += `&nbsp;&nbsp;📁 ${p.name} <span style="color:#999;font-size:12px">${p.path}</span><br>`; });
+                    if (result.projects.length > 20) msg += `&nbsp;&nbsp;<span style="color:#999">...还有 ${result.projects.length-20} 个</span><br>`;
+                    msg += '<br>';
+                }
+
+                msg += buildPlanPanel(result);
+                addMessage(msg);
+                currentTask = result;
+            } catch(e) {
+                removeLastMessage();
+                addMessage(`扫描失败：${e.message}。请确认后端服务已启动。`);
+            }
+        }
+
+        // ========== 执行方案（读取用户勾选和操作类型）==========
+
+        async function executePlan() {
+            if (!currentTask) return;
+            const btn = document.getElementById('executePlanBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '执行中...'; }
+
+            const suggestions = currentTask.suggestions || [];
+            const finalSuggestions = [];
+
+            suggestions.forEach((sug, idx) => {
+                const actionSelect = document.getElementById(`plan-action-${idx}`);
+                const action = actionSelect ? actionSelect.value : sug.type;
+                if (action === 'skip') return;
+
+                const targetInput = document.getElementById(`plan-target-${idx}`);
+                const target = targetInput ? targetInput.value : sug.target;
+
+                // 收集勾选的文件
+                const checkedFiles = [];
+                document.querySelectorAll(`.file-cb-${idx}:checked`).forEach(cb => {
+                    const fi = parseInt(cb.dataset.fi);
+                    if (sug.files[fi]) checkedFiles.push(sug.files[fi]);
+                });
+
+                if (checkedFiles.length === 0) return;
+
+                finalSuggestions.push({
+                    ...sug,
+                    type: action,
+                    target: target,
+                    files: checkedFiles,
+                    count: checkedFiles.length,
+                });
+            });
+
+            if (finalSuggestions.length === 0) {
+                addMessage('没有选中任何文件，已取消操作。');
+                if (btn) { btn.disabled = false; btn.textContent = '确认执行选中项'; }
+                return;
+            }
+
+            currentTask.suggestions = finalSuggestions;
+            addMessage('开始执行整理方案...');
+
+            try {
+                const r = await fetch(`${API_BASE}/api/execute`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_id:currentTask.task_id, confirmed:true, suggestions:finalSuggestions}) });
+                if (!r.ok) throw new Error(`服务器错误 (${r.status})`);
+                const result = await r.json();
+
+                let msg = `${result.summary}<br><br>`;
+                if (result.executed) result.executed.forEach(item => {
+                    if (item.action==='move') msg += `✅ 移动了 ${item.moved}/${item.total} 个${item.category||''}文件到 ${item.target}<br>`;
+                    else if (item.action==='delete') msg += `✅ 删除了 ${item.deleted}/${item.total} 个文件，释放 ${item.freed_space_mb.toFixed(2)} MB<br>`;
+                    else if (item.action==='review') msg += `📋 ${item.message}<br>`;
+                });
+                if (result.failed && result.failed.length > 0) {
+                    msg += '<br>失败项：<br>';
+                    result.failed.forEach(item => { msg += `❌ ${item.action}: ${item.error}<br>`; });
+                }
+                addMessage(msg);
+                currentTask = null;
+                // 按钮置灰显示"已执行"
+                disablePlanButtons('已执行');
+                // 撤回按钮放在消息末尾
+                if (result.can_undo) appendUndoButton();
+            } catch(e) {
+                addMessage(`执行失败：${e.message}`);
+                if (btn) { btn.disabled = false; btn.textContent = '确认执行选中项'; }
+            }
+        }
+
+        function cancelTask() {
+            addMessage('已取消操作');
+            currentTask = null;
+            disablePlanButtons('已取消');
+        }
+
+        function disablePlanButtons(label) {
+            const execBtn = document.getElementById('executePlanBtn');
+            const cancelBtns = document.querySelectorAll('.plan-actions .action-btn.secondary');
+            if (execBtn) { execBtn.disabled = true; execBtn.textContent = label; execBtn.style.opacity = '0.4'; }
+            cancelBtns.forEach(b => { b.disabled = true; b.textContent = label; b.style.opacity = '0.4'; });
+        }
+
+        // ========== 撤回功能 ==========
+
+        function appendUndoButton() {
+            const chatArea = document.getElementById('chatArea');
+            const lastMsg = chatArea.lastElementChild;
+            if (!lastMsg) return;
+            const content = lastMsg.querySelector('.content');
+            if (!content) return;
+            const undoDiv = document.createElement('div');
+            undoDiv.style.marginTop = '10px';
+            undoDiv.innerHTML = '<button class="action-btn secondary" id="undoBtn" onclick="undoLast()">↩ 撤回上一步操作</button>';
+            content.appendChild(undoDiv);
+        }
+
+        async function undoLast() {
+            const btn = document.getElementById('undoBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '撤回中...'; }
+
+            try {
+                const r = await fetch(`${API_BASE}/api/undo`, { method: 'POST' });
+                if (!r.ok) throw new Error(`服务器错误 (${r.status})`);
+                const result = await r.json();
+
+                if (result.error) {
+                    addMessage(`撤回失败：${result.error}`);
+                } else {
+                    addMessage(`↩ ${result.summary}`);
+                }
+                if (btn) { btn.disabled = true; btn.textContent = '已撤回'; btn.style.opacity = '0.4'; }
+            } catch(e) {
+                addMessage(`撤回失败：${e.message}`);
+                if (btn) { btn.disabled = false; btn.textContent = '↩ 撤回上一步操作'; }
+            }
+        }
+
+        // ========== AI 对话（支持上下文连续对话）==========
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage(message, true);
+            input.value = '';
+
+            // 记录用户消息到历史
+            chatHistory.push({ role: 'user', content: message });
+
+            addMessage('<div class="loading"></div> 思考中...');
+
+            try {
+                const r = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ message, context: { history: chatHistory.slice(-20) } })
+                });
+                if (!r.ok) throw new Error(`服务器错误 (${r.status})`);
+                const result = await r.json();
+                removeLastMessage();
+
+                if (result.error) {
+                    addMessage(`${result.error}。请先点击右上角"配置"按钮设置 AI 模型。`);
+                    return;
+                }
+
+                let replyText = '';
+                if (result.type === 'structured' && result.data) {
+                    const data = result.data;
+                    replyText = data.建议 || data.message || '';
+                    if (data.需要询问) replyText += '<br><br>' + data.需要询问;
+                    addMessage(replyText);
+
+                    const validScenarios = ['download','desktop','duplicate','large','project','temp'];
+                    if (data.action && data.action.type === 'scan' && validScenarios.includes(data.action.scenario)) {
+                        setTimeout(() => selectScenario(data.action.scenario), 500);
+                    }
+                } else if (result.type === 'text') {
+                    replyText = result.message || result.raw;
+                    addMessage(replyText);
+                } else {
+                    replyText = result.message || 'AI 返回了无法解析的内容';
+                    addMessage(replyText);
+                }
+
+                // 记录 AI 回复到历史
+                chatHistory.push({ role: 'assistant', content: result.raw || replyText });
+
+            } catch(e) {
+                removeLastMessage();
+                if (e.message.includes('Failed to fetch')) {
+                    addMessage('无法连接到后端服务，请确认后端已启动。');
+                } else {
+                    addMessage(`出错了：${e.message}`);
+                }
+            }
+        }
+
+        function handleKeyPress(event) { if (event.key === 'Enter') sendMessage(); }
+    </script>
+</body>
+</html>
